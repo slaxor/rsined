@@ -1,0 +1,14 @@
+[package]
+name = "nined-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "nined"
+path = "src/main.rs"
+
+[dependencies]
+nined = { version = "0.1.0", path = "../lib" }
+winit = { version = "0.30.13", default-features = false, features = ["wayland", "wayland-dlopen", "x11", "rwh_06"] }
+wimp = { workspace = true, features = ["winit"] }

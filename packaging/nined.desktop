@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=nined
+Comment=A network visualizer
+Exec=nined %F
+Icon=nined
+Terminal=false
+Categories=Utility;

@@ -1,0 +1,6 @@
+| nined default key bindings, Zap Keys file syntax:
+| [s][c]Key  COMMAND[:COMMAND...]   s = Shift, c = Ctrl
+| Override with ~/.config/nined/keys
+
+cN	NEWWINDOW
+cF2	CLOSEWINDOW

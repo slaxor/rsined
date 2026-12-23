@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34" width="34" height="34" shape-rendering="crispEdges">
+  <path d="M1 15h32v4H1z" fill="#049" stroke="#000"/>
+  <path d="M8.5 11v4M25.5 11v4M17.5 19v4" stroke="#000"/>
+  <g id="host" stroke="#000">
+    <path d="M3.5 1.500h10v8h-10z" fill="#ddd"/>
+    <path d="M5.500 3.500h6v4h-6z" fill="#0bf"/>
+  </g>
+  <use href="#host" x="17"/>
+  <use href="#host" x="9" y="22"/>
+</svg>

@@ -1,0 +1,8 @@
+[package]
+name = "nined"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+wimp = { workspace = true }
