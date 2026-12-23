@@ -3,7 +3,21 @@
 | Override with ~/.config/nined/menus
 
 .Window "nined"
-	"Count"		COUNT
-	"New window"		NEWWINDOW
+	"File"			> .File
+	"Discover..."		DISCOVER
+	"Scan"			SCAN > SCANS
+	"Stop scans"		STOP
 	-
-	"Close"		CLOSEWINDOW
+	"Select all"		SELECTALL
+	"Label..."		LABEL
+	"Delete"		DELETE
+	"Arrange"		ARRANGE
+	"Details"		DETAILS
+	-
+	"New window"		NEWWINDOW
+	"Close"			CLOSEWINDOW
+
+.File "File"
+	"Open..."		OPEN
+	"Save"			SAVE
+	"Save as..."		SAVEAS

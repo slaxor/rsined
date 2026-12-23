@@ -2,5 +2,26 @@
 | [s][c]Key  COMMAND[:COMMAND...]   s = Shift, c = Ctrl
 | Override with ~/.config/nined/keys
 
+cD	DISCOVER
+Return	SCAN
+F5	SCAN
+Escape	STOP
+F2	LABEL
+Delete	DELETE
+cA	SELECTALL
+cR	ARRANGE
+cI	DETAILS
+
+cO	OPEN
+F3	SAVE
+cS	SAVE
+sF3	SAVEAS
 cN	NEWWINDOW
 cF2	CLOSEWINDOW
+
+Left	SCROLLX -40
+Right	SCROLLX 40
+Up	SCROLLY -40
+Down	SCROLLY 40
+PageUp	SCROLLY -400
+PageDown	SCROLLY 400

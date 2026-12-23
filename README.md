@@ -1,11 +1,62 @@
 # nined
 
-A network visualizer. An application on the
-[wimp](https://git.int.m11s.de/slaxor/wimp) toolkit, like zap,
-drawplus, stich and filer: natively on Linux, and in the browser on the
-desktop at <https://riscos.m11s.de>.
+Interactive network map on nmap, after scotty and tkined. An application
+on the [wimp](https://git.int.m11s.de/slaxor/wimp) toolkit, like zap,
+drawplus, stich and filer.
+
+- **Discover** (Ctrl-D): targets, options and Start. Hosts appear on
+  the page while nmap runs, below the network they belong to; routers
+  that `--traceroute` finds are connected to what is behind them.
+- **Look closer**: click a host or network, then one of the scans in the
+  details pane, or double-click it to change the options first. Results
+  go into the pane and stay with the host: a later scan replaces only
+  what it looked at.
+- **Keep it**: Save writes the page, results and positions included, as
+  JSON that diffs well; `nined network.json` opens it again. Hosts that
+  a later scan of their network does not see turn grey.
+
+Select picks, Adjust adds, dragging moves nodes or draws a selection
+rectangle, Menu has everything else. `nined --help` lists keys, commands
+and scans.
+
+## Configuration
+
+Files in `~/.config/nined` replace the bundled ones in `lib/assets`:
+`keys`, `menus`, and `scans` for what the pane and menus offer:
+
+```text
+command nmap --privileged
+network "Ping sweep"   -sn
+host    "TLS"          -p 443,8443 --script ssl-cert,ssl-enum-ciphers
+any     "Services"     -T4 -sV
+```
+
+`command` is anything that ends up running nmap: `command ssh taz nmap`
+maps the network as taz sees it.
+
+## Privileges
+
+Without raw sockets nmap finds hosts and TCP services, but no hardware
+addresses, routes, operating systems or UDP ports. On NixOS a wrapper
+grants them to a group, without root:
+
+```nix
+users.groups.nmap.members = [ "slaxor" ];
+security.wrappers.nmap = {
+  source = "${pkgs.nmap}/bin/nmap";
+  owner = "root";
+  group = "nmap";
+  permissions = "u+rx,g+x";
+  capabilities = "cap_net_raw,cap_net_admin,cap_net_bind_service+eip";
+};
+```
+
+with `command nmap --privileged` in `scans`. Whoever is in that group can
+read and forge packets on this machine.
 
 ## First steps
+
+nined needs a wimp with `frontend::wake` and `View::woken`.
 
 ```sh
 nix develop
@@ -14,39 +65,22 @@ just hashes                 # outputHashes.json for the Nix package
 just lint test run
 ```
 
-Then:
-
-- create the repository on Gitea and give it the CI's secrets and
-  variables (`REGISTRY_TOKEN`, `TESTING_KUBECONFIG`, `CRASH_REPORTS_*`),
-  as for the other wimp applications
-- replace `packaging/icon.svg`, the icon on the desktop page and in the
-  Linux menus
-- for the desktop page: `k8s/nined.yaml` into mpk8s,
-  `{ "name": "nined", "title": "nined" }` into
-  `apps.json`, an Ingress path and a middleware prefix
-  `/nined`
+The browser version opens, shows and edits pages; it cannot run nmap.
 
 ## Where things go
 
 | | |
 |---|---|
-| `lib/src/window.rs` | the window: input, drawing, what wimp asks of a view |
-| `lib/src/window/commands.rs` | commands for keys and menus |
-| `lib/assets/keys`, `menus` | bundled; `~/.config/nined/` overrides |
+| `lib/src/page.rs` | networks, hosts, how scans add to them, the file format |
+| `lib/src/nmap.rs` | nmap's XML, read as it arrives |
+| `lib/src/scan.rs` | a running nmap and its thread |
+| `lib/src/profiles.rs` | the `scans` file |
+| `lib/src/map.rs` | where everything goes on the page |
+| `lib/src/window/` | mouse, commands, files, scans, drawing |
 | `gui/src/main.rs` | configuration, arguments, `wimp::frontend::run_restoring` |
 | `packaging/` | `release.env` for wimp's `release.sh`, `.desktop`, icon |
 
-## Build & test
-
-```sh
-just lint
-just test
-just run
-just web
-just release 0.1.0
-```
-
 ## License
 
-(c) Sascha Teske
+GPLv3, see [LICENSE](./LICENSE). The font is Spleen, see
 [LICENSE.spleen](./LICENSE.spleen).

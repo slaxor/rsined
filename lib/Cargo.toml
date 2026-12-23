@@ -5,4 +5,12 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+ipnet = { version = "2.12.3", features = ["serde"] }
+quick-xml = "0.43.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+shlex = "2.0.1"
 wimp = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+if-addrs = "0.16.0"

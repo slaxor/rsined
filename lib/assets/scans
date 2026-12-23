@@ -1,0 +1,20 @@
+| nined's scans, one per line:
+| [network|host|any]  "Name"  nmap's options
+| offered for networks, hosts or both. The first one that fits is what
+| the scan box starts with.
+| Override with ~/.config/nined/scans
+|
+| What runs nmap; nined adds -oX - and the targets. As root, or with
+| raw sockets (see the README), nmap also finds hardware addresses,
+| routes and operating systems. "ssh taz nmap" scans from there.
+command nmap
+
+network "Ping sweep"        -sn
+network "Sweep and route"   -sn --traceroute
+any     "Services"          -T4 -sV
+any     "Common ports"      -T4 -F
+host    "All TCP ports"     -T4 -p-
+host    "Services and OS"   -T4 -A
+host    "Common UDP ports"  -T4 -sU --top-ports 50
+host    "SNMP"              -sU -p 161 --script "snmp-info,snmp-sysdescr,snmp-interfaces"
+host    "Vulnerabilities"   -T4 -sV --script vuln
