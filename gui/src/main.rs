@@ -1,17 +1,17 @@
-//! nined: A network visualizer.
+//! rsined: A network visualizer.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 use std::error::Error;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use nined::config::{Config, DEFAULT_KEYS, DEFAULT_MENUS, DEFAULT_SCANS};
-use nined::scan;
-use nined::window::Window;
+use rsined::config::{Config, DEFAULT_KEYS, DEFAULT_MENUS, DEFAULT_SCANS};
+use rsined::scan;
+use rsined::window::Window;
 use wimp::crash::{self, Destination};
 use wimp::frontend;
 
-const APP: &str = "nined";
+const APP: &str = "rsined";
 /// Where crash reports go: release builds get it from the CI (variables
 /// CRASH_REPORTS_ENDPOINT, _BUCKET, _KEY_ID, secret _SECRET); others
 /// keep reports on disk.

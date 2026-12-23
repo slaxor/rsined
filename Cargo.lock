@@ -830,7 +830,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nined"
+name = "rsined"
 version = "0.1.0"
 dependencies = [
  "if-addrs",
@@ -843,10 +843,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "nined-gui"
+name = "rsined-gui"
 version = "0.1.0"
 dependencies = [
- "nined",
+ "rsined",
  "wimp",
  "winit",
 ]

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=nined
+Name=rsined
 Comment=A network visualizer
-Exec=nined %F
-Icon=nined
+Exec=rsined %F
+Icon=rsined
 Terminal=false
 Categories=Utility;

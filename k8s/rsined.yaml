@@ -1,18 +1,18 @@
-# nined in the browser, on the desktop only: an Ingress path /nined/ to this Service.
+# rsined in the browser, on the desktop only: an Ingress path /rsined/ to this Service.
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: nined
+  name: rsined
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: nined
+      app: rsined
   template:
     metadata:
       labels:
-        app: nined
+        app: rsined
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -23,7 +23,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: git.int.m11s.de/slaxor/nined-web
+          image: git.int.m11s.de/slaxor/rsined-web
           env:
             - name: CONNECT_SRC
               value: https://objs.m11s.de
@@ -58,10 +58,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: nined
+  name: rsined
 spec:
   selector:
-    app: nined
+    app: rsined
   ports:
     - port: 80
       targetPort: 8080

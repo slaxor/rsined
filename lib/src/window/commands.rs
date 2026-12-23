@@ -26,7 +26,7 @@ pub struct Command {
     run: Handler,
 }
 
-/// Every command nined knows.
+/// Every command rsined knows.
 pub static COMMANDS: &[Command] = &[
     Command {
         name: "DISCOVER",
@@ -217,11 +217,11 @@ pub fn help(config: &Config) -> String {
         let calls = wimp::command::render(calls);
         writeln!(out, "  {:<10} {calls}", stroke.to_string()).expect("writing to a String");
     }
-    out.push_str("\nCommands (keys and menus files in ~/.config/nined):\n");
+    out.push_str("\nCommands (keys and menus files in ~/.config/rsined):\n");
     for c in COMMANDS {
         writeln!(out, "  {:<15} {}", c.name, c.help).expect("writing to a String");
     }
-    out.push_str("\nScans (scans file in ~/.config/nined):\n");
+    out.push_str("\nScans (scans file in ~/.config/rsined):\n");
     for scan in &config.profiles.scans {
         writeln!(out, "  {:<18} {}", scan.name, scan.options).expect("writing to a String");
     }

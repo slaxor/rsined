@@ -1,10 +1,10 @@
-| nined's scans, one per line:
+| rsined's scans, one per line:
 | [network|host|any]  "Name"  nmap's options
 | offered for networks, hosts or both. The first one that fits is what
 | the scan box starts with.
-| Override with ~/.config/nined/scans
+| Override with ~/.config/rsined/scans
 |
-| What runs nmap; nined adds -oX - and the targets. As root, or with
+| What runs nmap; rsined adds -oX - and the targets. As root, or with
 | raw sockets (see the README), nmap also finds hardware addresses,
 | routes and operating systems. "ssh taz nmap" scans from there.
 |

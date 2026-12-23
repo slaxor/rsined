@@ -1,4 +1,4 @@
-//! A window of nined: the page as a map, details of what is selected
+//! A window of rsined: the page as a map, details of what is selected
 //! beside it, a status line, the window menu and keys running commands.
 
 mod commands;
@@ -255,7 +255,7 @@ impl Window {
     }
 }
 
-/// nined as one of the windows [`wimp::frontend::run`] shows.
+/// rsined as one of the windows [`wimp::frontend::run`] shows.
 impl wimp::app::View for Window {
     fn handle(&mut self, input: Input) -> Action {
         Window::handle(self, input)

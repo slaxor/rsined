@@ -1,4 +1,4 @@
-# nined
+# rsined
 
 Interactive network map on nmap, after scotty and tkined. An application
 on the [wimp](https://git.int.m11s.de/slaxor/wimp) toolkit, like zap,
@@ -12,16 +12,16 @@ drawplus, stich and filer.
   go into the pane and stay with the host: a later scan replaces only
   what it looked at.
 - **Keep it**: Save writes the page, results and positions included, as
-  JSON that diffs well; `nined network.json` opens it again. Hosts that
+  JSON that diffs well; `rsined network.json` opens it again. Hosts that
   a later scan of their network does not see turn grey.
 
 Select picks, Adjust adds, dragging moves nodes or draws a selection
-rectangle, Menu has everything else. `nined --help` lists keys, commands
+rectangle, Menu has everything else. `rsined --help` lists keys, commands
 and scans.
 
 ## Configuration
 
-Files in `~/.config/nined` replace the bundled ones in `lib/assets`:
+Files in `~/.config/rsined` replace the bundled ones in `lib/assets`:
 `keys`, `menus`, and `scans` for what the pane and menus offer:
 
 ```text
@@ -62,7 +62,7 @@ read and forge packets on this machine.
 
 ## First steps
 
-nined needs a wimp with `wimp::program`.
+rsined needs a wimp with `wimp::program`.
 
 ```sh
 nix develop
@@ -79,7 +79,7 @@ nor results go anywhere else. It knows the bundled scans. For your own,
 or another `command`, give it exactly those of your `scans` file:
 
 ```sh
-nined --agent-config >> ~/.config/wimp/agent
+rsined --agent-config >> ~/.config/wimp/agent
 ```
 
 After changing `scans`, replace the `[nmap]` section with a new one. What

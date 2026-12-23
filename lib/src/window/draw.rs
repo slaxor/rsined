@@ -159,7 +159,7 @@ impl Window {
 
     fn pane_title(&self) -> String {
         match self.selection.first() {
-            None => "nined".into(),
+            None => "rsined".into(),
             Some(node) if self.selection.len() == 1 => match node {
                 Node::Host(addr) => self
                     .page

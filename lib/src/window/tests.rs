@@ -281,7 +281,7 @@ fn deleting_takes_the_selection_off_the_page() {
 
 #[test]
 fn pages_are_saved_and_opened() {
-    let dir = std::env::temp_dir().join(format!("nined-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("rsined-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("a directory");
     let path: PathBuf = dir.join("network.json");
     let mut w = window();

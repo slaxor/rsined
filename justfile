@@ -19,13 +19,13 @@ fix:
     cargo fmt --all
 
 run *args:
-    cargo run -p nined-gui -- {{ args }}
+    cargo run -p rsined-gui -- {{ args }}
 
 render in out="out.ppm" width="800":
-    cargo run --release -p nined --example render -- {{ in }} {{ out }} {{ width }}
+    cargo run --release -p rsined --example render -- {{ in }} {{ out }} {{ width }}
 
 roundtrip +files:
-    cargo run -p nined --example roundtrip -- {{ files }}
+    cargo run -p rsined --example roundtrip -- {{ files }}
 
 # Sets the version in Cargo.toml and Cargo.lock and refreshes outputHashes.json.
 bump version='patch':
@@ -46,7 +46,7 @@ wimp:
 
 # Builds the browser version into target/web.
 web:
-    bash "$(just wimp-dir)/scripts/web.sh" nined-gui nined
+    bash "$(just wimp-dir)/scripts/web.sh" rsined-gui rsined
 
 # wimp's checkout, where the scripts are that wimp's applications share.
 [private]

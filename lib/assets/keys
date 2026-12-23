@@ -1,6 +1,6 @@
-| nined default key bindings, Zap Keys file syntax:
+| rsined default key bindings, Zap Keys file syntax:
 | [s][c]Key  COMMAND[:COMMAND...]   s = Shift, c = Ctrl
-| Override with ~/.config/nined/keys
+| Override with ~/.config/rsined/keys
 
 cD	DISCOVER
 Return	SCAN

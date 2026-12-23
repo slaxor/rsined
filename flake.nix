@@ -1,5 +1,5 @@
 {
-  description = "nined";
+  description = "rsined";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
     rust-overlay.url = "github:oxalica/rust-overlay";
@@ -52,7 +52,7 @@
     in
     {
       packages.x86_64-linux.default = pkgs.rustPlatform.buildRustPackage {
-        pname = "nined";
+        pname = "rsined";
         version = cargoToml.workspace.package.version;
         src = ./.;
         cargoLock = {
@@ -62,12 +62,12 @@
         nativeBuildInputs = [ pkgs.makeWrapper ];
         # Last in PATH, so that an nmap with privileges is found first.
         postFixup = ''
-          patchelf --add-rpath ${runtimePath} $out/bin/nined
-          wrapProgram $out/bin/nined --suffix PATH : ${pkgs.lib.makeBinPath [ pkgs.nmap ]}
+          patchelf --add-rpath ${runtimePath} $out/bin/rsined
+          wrapProgram $out/bin/rsined --suffix PATH : ${pkgs.lib.makeBinPath [ pkgs.nmap ]}
         '';
         postInstall = ''
-          install -Dm644 packaging/nined.desktop -t "$out/share/applications"
-          install -Dm644 packaging/icon.svg "$out/share/icons/hicolor/scalable/apps/nined.svg"
+          install -Dm644 packaging/rsined.desktop -t "$out/share/applications"
+          install -Dm644 packaging/icon.svg "$out/share/icons/hicolor/scalable/apps/rsined.svg"
         '';
       };
       devShells.x86_64-linux = {

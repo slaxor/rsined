@@ -1,8 +1,8 @@
-| nined default menus, in the syntax of Zap's Menus source files.
-| Only commands nined implements appear here; a test keeps it that way.
-| Override with ~/.config/nined/menus
+| rsined default menus, in the syntax of Zap's Menus source files.
+| Only commands rsined implements appear here; a test keeps it that way.
+| Override with ~/.config/rsined/menus
 
-.Window "nined"
+.Window "rsined"
 	"File"			> .File
 	"Discover..."		DISCOVER
 	"Scan"			SCAN > SCANS

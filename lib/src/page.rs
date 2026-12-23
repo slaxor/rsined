@@ -160,11 +160,11 @@ pub struct Page {
     pub hosts: BTreeMap<IpAddr, Host>,
 }
 
-/// A page as a file holds it. `nined` has no default, so other JSON
+/// A page as a file holds it. `rsined` has no default, so other JSON
 /// does not pass for an empty page.
 #[derive(Serialize, Deserialize)]
 struct File<P> {
-    nined: u32,
+    rsined: u32,
     page: P,
 }
 
@@ -179,8 +179,8 @@ pub enum PageError {
 impl fmt::Display for PageError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            PageError::Syntax(e) => write!(f, "not a nined page: {e}"),
-            PageError::Newer(n) => write!(f, "written by a newer nined (format {n})"),
+            PageError::Syntax(e) => write!(f, "not a rsined page: {e}"),
+            PageError::Newer(n) => write!(f, "written by a newer rsined (format {n})"),
         }
     }
 }
@@ -191,8 +191,8 @@ impl Page {
     /// Reads what [`Page::to_json`] wrote.
     pub fn parse(json: &[u8]) -> Result<Page, PageError> {
         let file: File<Page> = serde_json::from_slice(json).map_err(PageError::Syntax)?;
-        if file.nined > FORMAT {
-            return Err(PageError::Newer(file.nined));
+        if file.rsined > FORMAT {
+            return Err(PageError::Newer(file.rsined));
         }
         Ok(file.page)
     }
@@ -200,7 +200,7 @@ impl Page {
     /// The page as a file holds it, readable and stable enough to diff.
     pub fn to_json(&self) -> String {
         let file = File {
-            nined: FORMAT,
+            rsined: FORMAT,
             page: self,
         };
         let mut json = serde_json::to_string_pretty(&file).expect("string keys, no failing types");

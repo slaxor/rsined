@@ -5,7 +5,7 @@ use super::*;
 
 const PATIENCE: Duration = Duration::from_secs(20);
 
-/// A shell script in place of nmap; nined's arguments are its `$@`.
+/// A shell script in place of nmap; rsined's arguments are its `$@`.
 fn stand_in(script: &str) -> Vec<String> {
     ["sh", "-c", script, "nmap"].map(Into::into).into()
 }

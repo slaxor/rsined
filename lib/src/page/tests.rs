@@ -215,13 +215,13 @@ fn files_hold_the_whole_page() {
 #[test]
 fn other_files_are_refused() {
     let cases = [
-        ("", "not a nined page"),
-        ("{}", "missing field `nined`"),
+        ("", "not a rsined page"),
+        ("{}", "missing field `rsined`"),
         (
-            r#"{"nined": 1, "page": {"hosts": {"nas": {}}}}"#,
-            "not a nined page",
+            r#"{"rsined": 1, "page": {"hosts": {"nas": {}}}}"#,
+            "not a rsined page",
         ),
-        (r#"{"nined": 2, "page": {}}"#, "newer nined (format 2)"),
+        (r#"{"rsined": 2, "page": {}}"#, "newer rsined (format 2)"),
     ];
     for (json, want) in cases {
         let e = Page::parse(json.as_bytes()).expect_err(json).to_string();
