@@ -1,7 +1,6 @@
 //! nmap's XML output (`-oX -`), read while nmap is still writing it, so
 //! hosts appear on the page as they are found.
 
-use std::io::BufRead;
 use std::net::IpAddr;
 use std::ops::RangeInclusive;
 use std::str::FromStr;
@@ -27,24 +26,23 @@ pub enum Event {
     },
 }
 
-/// Reads nmap's XML and passes on what it reports. An error is a
-/// message for the user; what was reported before it stands.
-pub fn read(xml: impl BufRead, mut report: impl FnMut(Event)) -> Result<(), String> {
-    let mut reader = Reader::from_reader(xml);
-    let mut state = State::default();
-    let mut buffer = Vec::new();
-    loop {
-        let event = match reader.read_event_into(&mut buffer) {
-            Err(e) => return Err(format!("nmap's output: {e}")),
-            Ok(Xml::Eof) => return Ok(()),
-            Ok(Xml::Start(e) | Xml::Empty(e)) => state.element(&Element(&e)),
-            Ok(Xml::End(e)) => state.end(e.name().as_ref()),
-            Ok(_) => None,
-        };
-        if let Some(event) = event {
-            report(event);
-        }
-        buffer.clear();
+/// Reads nmap's XML in the pieces it comes in.
+#[derive(Default)]
+pub struct Parser {
+    state: State,
+    /// The start of a tag whose end is still to come.
+    rest: Vec<u8>,
+}
+
+impl Parser {
+    /// Reads on, and returns what nmap reports there. Tags are read
+    /// once they are whole; nmap writes no `>` inside one.
+    pub fn feed(&mut self, xml: &[u8]) -> Result<Vec<Event>, String> {
+        self.rest.extend(xml);
+        let whole = self.rest.iter().rposition(|b| *b == b'>');
+        let rest = self.rest.split_off(whole.map_or(0, |at| at + 1));
+        let tags = std::mem::replace(&mut self.rest, rest);
+        self.state.read(&tags)
     }
 }
 
@@ -86,6 +84,25 @@ struct Reading {
 }
 
 impl State {
+    fn read(&mut self, tags: &[u8]) -> Result<Vec<Event>, String> {
+        let mut reader = Reader::from_reader(tags);
+        // What an end tag ends may have come in an earlier piece.
+        reader.config_mut().allow_unmatched_ends = true;
+        let mut events = Vec::new();
+        let mut buffer = Vec::new();
+        loop {
+            let event = match reader.read_event_into(&mut buffer) {
+                Err(e) => return Err(format!("nmap's output: {e}")),
+                Ok(Xml::Eof) => return Ok(events),
+                Ok(Xml::Start(e) | Xml::Empty(e)) => self.element(&Element(&e)),
+                Ok(Xml::End(e)) => self.end(e.name().as_ref()),
+                Ok(_) => None,
+            };
+            events.extend(event);
+            buffer.clear();
+        }
+    }
+
     fn element(&mut self, e: &Element) -> Option<Event> {
         match (e.0.name().as_ref(), &mut self.host) {
             ("scaninfo", _) => self.covered.extend(coverage(e)),

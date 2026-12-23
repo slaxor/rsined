@@ -22,9 +22,6 @@ pub struct Config {
     pub keys: Keymap,
     pub menus: MenuSet,
     pub profiles: Profiles,
-    /// Has the windows look for news from their scans; called from the
-    /// scans' threads.
-    pub wake: fn(),
 }
 
 /// A configuration source that failed to parse.
@@ -48,20 +45,15 @@ impl fmt::Display for ConfigError {
 impl std::error::Error for ConfigError {}
 
 impl Config {
-    /// The bundled configuration, for windows without an event loop.
+    /// The bundled configuration.
     pub fn builtin() -> Config {
-        Config::from_sources(DEFAULT_KEYS, DEFAULT_MENUS, DEFAULT_SCANS, || {})
+        Config::from_sources(DEFAULT_KEYS, DEFAULT_MENUS, DEFAULT_SCANS)
             .expect("bundled config is valid")
     }
 
     /// The configuration from keys, menus and scans sources; the menus
     /// file's `#ifdef Web` parts only in the browser.
-    pub fn from_sources(
-        keys: &str,
-        menus: &str,
-        scans: &str,
-        wake: fn(),
-    ) -> Result<Config, ConfigError> {
+    pub fn from_sources(keys: &str, menus: &str, scans: &str) -> Result<Config, ConfigError> {
         let defines: &[&str] = if cfg!(target_arch = "wasm32") {
             &["Web"]
         } else {
@@ -72,7 +64,6 @@ impl Config {
             keys: Keymap::parse(keys).map_err(ConfigError::Keys)?,
             menus: MenuSet::parse(menus, defines).map_err(ConfigError::Menus)?,
             profiles: Profiles::parse(scans).map_err(ConfigError::Scans)?,
-            wake,
         })
     }
 }

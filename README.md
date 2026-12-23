@@ -31,6 +31,12 @@ host    "TLS"          -p 443,8443 --script ssl-cert,ssl-enum-ciphers
 any     "Services"     -T4 -sV
 ```
 
+None of the bundled scans tells anyone outside the network what it
+finds. Your own can: nmap's `external` scripts ask servers elsewhere, and
+`vuln` includes some, so write `--script "vuln and not external"`. nmap
+also asks your DNS server for the names of the hosts it finds; `-n` keeps
+it from that.
+
 `command` is anything that ends up running nmap: `command ssh taz nmap`
 maps the network as taz sees it.
 
@@ -56,7 +62,7 @@ read and forge packets on this machine.
 
 ## First steps
 
-nined needs a wimp with `frontend::wake` and `View::woken`.
+nined needs a wimp with `wimp::program`.
 
 ```sh
 nix develop
@@ -65,7 +71,19 @@ just hashes                 # outputHashes.json for the Nix package
 just lint test run
 ```
 
-The browser version opens, shows and edits pages; it cannot run nmap.
+## In the browser
+
+Scans run on your own computer there too, through `wimp-agent` (see
+wimp's README); neither targets nor results go anywhere else. Its
+configuration gets exactly the scans of your `scans` file:
+
+```sh
+nined --agent-config >> ~/.config/wimp/agent
+```
+
+After changing `scans`, replace the `[nmap]` section with a new one. What
+is typed into Options runs in the browser only if it is one of these
+scans.
 
 ## Where things go
 
@@ -73,7 +91,7 @@ The browser version opens, shows and edits pages; it cannot run nmap.
 |---|---|
 | `lib/src/page.rs` | networks, hosts, how scans add to them, the file format |
 | `lib/src/nmap.rs` | nmap's XML, read as it arrives |
-| `lib/src/scan.rs` | a running nmap and its thread |
+| `lib/src/scan.rs` | a running nmap, and the agent's configuration |
 | `lib/src/profiles.rs` | the `scans` file |
 | `lib/src/map.rs` | where everything goes on the page |
 | `lib/src/window/` | mouse, commands, files, scans, drawing |

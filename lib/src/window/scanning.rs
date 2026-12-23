@@ -59,7 +59,7 @@ impl Window {
     pub(super) fn order(&mut self, targets: &str, options: &str) -> Result<Action, String> {
         let order = Order::new(targets, options)?;
         let nodes = order.nodes();
-        let scan = Scan::start(&self.config.profiles.command, order, self.config.wake)?;
+        let scan = Scan::start(&self.config.profiles.command, order)?;
         self.scans.push(scan);
         let mut added = false;
         for node in nodes {

@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use nined::config::{Config, DEFAULT_KEYS, DEFAULT_MENUS, DEFAULT_SCANS};
+use nined::scan;
 use nined::window::Window;
 use wimp::crash::{self, Destination};
 use wimp::frontend;
@@ -22,13 +23,17 @@ fn main() -> Result<(), Box<dyn Error>> {
     let keys = frontend::read_config(APP, "keys", DEFAULT_KEYS)?;
     let menus = frontend::read_config(APP, "menus", DEFAULT_MENUS)?;
     let scans = frontend::read_config(APP, "scans", DEFAULT_SCANS)?;
-    let config = Rc::new(Config::from_sources(&keys, &menus, &scans, frontend::wake)?);
+    let config = Rc::new(Config::from_sources(&keys, &menus, &scans)?);
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
         println!(
-            "usage: {APP} [--help] [PAGE...]\n\n{}",
+            "usage: {APP} [--help | --agent-config] [PAGE...]\n\n{}",
             Window::help_text(&config)
         );
+        return Ok(());
+    }
+    if args == ["--agent-config"] {
+        print!("{}", scan::agent_section(&config.profiles));
         return Ok(());
     }
     let windows = open_windows(args, &config)?;

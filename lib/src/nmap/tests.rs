@@ -4,9 +4,7 @@ use super::*;
 const HARE: &str = include_str!("hare.xml");
 
 fn events(xml: &str) -> Vec<Event> {
-    let mut events = Vec::new();
-    read(xml.as_bytes(), |event| events.push(event)).expect("well-formed");
-    events
+    Parser::default().feed(xml.as_bytes()).expect("well-formed")
 }
 
 /// The host in a scan that reports just one.
@@ -153,11 +151,14 @@ fn what_single_elements_mean() {
 }
 
 #[test]
-fn output_cut_short_keeps_what_came_before() {
-    let mut hosts = 0;
-    let cut = HARE.split("<runstats>").next().expect("a first part");
-    let result = read(cut.as_bytes(), |event| {
-        hosts += usize::from(matches!(event, Event::Found(_)));
-    });
-    assert_eq!((hosts, result), (1, Ok(())));
+fn the_pieces_it_comes_in_do_not_matter() {
+    let whole = events(HARE);
+    for size in [1, 7, 100, 4096] {
+        let mut parser = Parser::default();
+        let pieces = HARE.as_bytes().chunks(size);
+        let events: Vec<Event> = pieces
+            .flat_map(|piece| parser.feed(piece).expect("well-formed"))
+            .collect();
+        assert_eq!(events, whole, "{size} bytes at a time");
+    }
 }

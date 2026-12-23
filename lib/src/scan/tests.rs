@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
 use std::time::{Duration, Instant};
 
 use super::*;
@@ -16,7 +16,7 @@ fn order() -> Order {
 
 /// Everything a scan sends until it ends.
 fn run(command: &[String], order: Order) -> Vec<Message> {
-    let scan = Scan::start(command, order, || {}).expect("it starts");
+    let mut scan = Scan::start(command, order).expect("it starts");
     let mut messages = Vec::new();
     let start = Instant::now();
     while !matches!(messages.last(), Some(Message::Ended(_))) {
@@ -93,8 +93,9 @@ fn how_a_scan_ends() {
             "printf 'You requested a scan type which requires root privileges.\\nQUITTING!\\n' >&2; exit 1".into(),
             Err("You requested a scan type which requires root privileges."),
         ),
-        ("no word", "exit 3".into(), Err("nmap ended early (exit status: 3)")),
-        ("not XML", "echo '<a></b>'".into(), Err("nmap's output")),
+        ("no word", "exit 3".into(), Err("exit status: 3")),
+        ("nothing at all", "true".into(), Err("it ended early")),
+        ("not XML", "echo '<!nonsense>'".into(), Err("nmap's output")),
     ];
     for (name, script, want) in cases {
         let messages = run(&stand_in(&script), order());
@@ -112,36 +113,45 @@ fn how_a_scan_ends() {
 #[test]
 fn a_missing_nmap_is_named() {
     let command = ["no-such-nmap".to_owned()];
-    let result = Scan::start(&command, order(), || {});
+    let result = Scan::start(&command, order());
     let e = result.err().expect("nothing to start");
     assert!(e.starts_with("no-such-nmap: "), "{e}");
 }
 
 #[test]
 fn hosts_arrive_while_nmap_is_still_running() {
-    static WOKEN: AtomicUsize = AtomicUsize::new(0);
     let script = r#"
         echo '<nmaprun><host><status state="up"/><address addr="10.0.0.1" addrtype="ipv4"/></host>'
         exec sleep 60"#;
-    let wake = || {
-        WOKEN.fetch_add(1, Ordering::SeqCst);
-    };
-    let scan = Scan::start(&stand_in(script), order(), wake).expect("it starts");
+    let mut scan = Scan::start(&stand_in(script), order()).expect("it starts");
     let start = Instant::now();
-    while WOKEN.load(Ordering::SeqCst) == 0 {
-        assert!(start.elapsed() < PATIENCE, "not woken");
+    let mut messages = Vec::new();
+    while messages.is_empty() {
+        assert!(start.elapsed() < PATIENCE, "no host");
+        messages = scan.messages();
         thread::sleep(Duration::from_millis(5));
     }
-    let messages = scan.messages();
     assert!(
         matches!(messages[..], [Message::Event(Event::Found(_))]),
         "{messages:?}"
     );
+}
 
-    let child = Arc::clone(&scan.child);
-    drop(scan);
-    let status = lock(&child).wait().expect("it can be waited for");
-    assert!(!status.success(), "stopped, not finished");
+#[test]
+fn the_agent_gets_exactly_the_users_scans() {
+    let source = r#"
+command ssh taz nmap
+any  "Services"        -T4 -sV
+host "Vulnerabilities" --script "vuln and not external"
+"#;
+    let profiles = Profiles::parse(source).expect("valid");
+    let want = r#"[nmap]
+run = direct
+command = ssh taz nmap
+call = -oX - --stats-every 1s -T4 -sV [-6] {targets}
+call = -oX - --stats-every 1s --script "vuln and not external" [-6] {targets}
+"#;
+    assert_eq!(agent_section(&profiles), want);
 }
 
 #[test]

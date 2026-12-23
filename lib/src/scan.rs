@@ -1,22 +1,22 @@
-//! A running nmap: started here, read on a thread of its own, stopped
-//! when dropped.
+//! A running nmap: natively a process, in the browser through
+//! wimp-agent (see [`wimp::program`]). It stops when dropped.
 
 use std::collections::BTreeSet;
-use std::io::{self, BufReader, Read};
+use std::fmt::Write;
 use std::net::IpAddr;
-use std::process::{Child, ChildStderr, ChildStdout, Command, Stdio};
-use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::thread;
 
 use ipnet::IpNet;
+use wimp::program::{self, Program, Running};
 
-use crate::nmap::{self, Event};
+use crate::nmap::{Event, Parser};
 use crate::page::Node;
-use crate::profiles::options_of;
+use crate::profiles::{Profiles, options_of};
 
-/// How often nmap says how far it is.
-const PROGRESS: [&str; 2] = ["--stats-every", "1s"];
+/// Its name in wimp-agent's configuration.
+const NMAP: &str = "nmap";
+/// nmap reports as XML, and how far it is once a second.
+const REPORT: [&str; 4] = ["-oX", "-", "--stats-every", "1s"];
+const IPV6: &str = "-6";
 /// The widest of the machine's own networks to propose for discovery:
 /// container and overlay networks are often a /16.
 const WIDEST: u8 = 20;
@@ -44,8 +44,10 @@ pub struct Scan {
     pub progress: String,
     /// The hosts reported so far.
     pub seen: BTreeSet<IpAddr>,
-    messages: Receiver<Message>,
-    child: Arc<Mutex<Child>>,
+    running: Running,
+    parser: Parser,
+    finished: bool,
+    complaints: Vec<u8>,
 }
 
 impl Order {
@@ -77,11 +79,10 @@ impl Order {
 
     /// nmap's arguments.
     fn arguments(&self) -> Result<Vec<String>, String> {
-        let mut arguments: Vec<String> = ["-oX", "-"].map(Into::into).into();
-        arguments.extend(PROGRESS.map(Into::into));
+        let mut arguments: Vec<String> = REPORT.map(Into::into).into();
         arguments.extend(options_of(&self.options)?);
-        if self.targets.iter().any(|t| t.contains(':')) && !arguments.iter().any(|a| a == "-6") {
-            arguments.push("-6".into());
+        if self.targets.iter().any(|t| t.contains(':')) && !arguments.iter().any(|a| a == IPV6) {
+            arguments.push(IPV6.into());
         }
         arguments.extend(self.targets.iter().cloned());
         Ok(arguments)
@@ -95,40 +96,67 @@ impl std::fmt::Display for Order {
 }
 
 impl Scan {
-    /// Runs `command` (nmap, or what leads to it) for `order`. `wake` is
-    /// called from another thread whenever [`Scan::messages`] has more.
-    pub fn start(command: &[String], order: Order, wake: fn()) -> Result<Scan, String> {
-        let (program, leading) = command.split_first().ok_or("no command for nmap")?;
-        let mut child = Command::new(program)
-            .args(leading)
+    /// Runs `command` (nmap, or what leads to it) for `order`. The views
+    /// are woken whenever [`Scan::messages`] has more.
+    pub fn start(command: &[String], order: Order) -> Result<Scan, String> {
+        let running = Program::new(NMAP)
+            .command(command.iter().cloned())
             .args(order.arguments()?)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|e| format!("{program}: {e}"))?;
-        let stdout = child.stdout.take().ok_or("nmap has no output")?;
-        let stderr = child.stderr.take().ok_or("nmap has no error output")?;
-        let child = Arc::new(Mutex::new(child));
-        let (sender, messages) = mpsc::channel();
-        let reader = Reader {
-            child: Arc::clone(&child),
-            sender,
-            wake,
-        };
-        thread::spawn(move || reader.run(stdout, stderr));
+            .start()
+            .map_err(|e| e.to_string())?;
         Ok(Scan {
             order,
             progress: "running".into(),
             seen: BTreeSet::new(),
-            messages,
-            child,
+            running,
+            parser: Parser::default(),
+            finished: false,
+            complaints: Vec::new(),
         })
     }
 
     /// What arrived since the last call.
-    pub fn messages(&self) -> Vec<Message> {
-        self.messages.try_iter().collect()
+    pub fn messages(&mut self) -> Vec<Message> {
+        let events = self.running.events();
+        events.into_iter().flat_map(|e| self.message(e)).collect()
+    }
+
+    fn message(&mut self, event: program::Event) -> Vec<Message> {
+        match event {
+            program::Event::Out(xml) => match self.parser.feed(&xml) {
+                Ok(events) => {
+                    self.finished |= events.iter().any(|e| matches!(e, Event::Finished { .. }));
+                    events.into_iter().map(Message::Event).collect()
+                }
+                Err(e) => {
+                    self.complaints.extend(e.into_bytes());
+                    Vec::new()
+                }
+            },
+            program::Event::Err(text) => {
+                self.complaints.extend(text);
+                Vec::new()
+            }
+            program::Event::Output(_) => Vec::new(),
+            program::Event::Ended(_) if self.finished => vec![Message::Ended(Ok(()))],
+            program::Event::Ended(result) => vec![Message::Ended(Err(self.failure(result)))],
+        }
+    }
+
+    /// Why nmap did not get to its end: what it said, before how it
+    /// ended.
+    fn failure(&self, result: Result<(), String>) -> String {
+        let complaints = String::from_utf8_lossy(&self.complaints);
+        let complaints: Vec<&str> = complaints
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty() && *line != "QUITTING!")
+            .collect();
+        match result {
+            _ if !complaints.is_empty() => complaints.join(" "),
+            Err(e) => e,
+            Ok(()) => "it ended early".into(),
+        }
     }
 
     /// Whether `node` is among the targets.
@@ -137,78 +165,27 @@ impl Scan {
     }
 }
 
-/// Closing the window or stopping the scan ends nmap; one that has
-/// ended already is no problem.
-impl Drop for Scan {
-    fn drop(&mut self) {
-        let _ = lock(&self.child).kill();
+/// The section for wimp-agent's configuration that lets the browser
+/// version run the scans in `profiles`, and only those.
+pub fn agent_section(profiles: &Profiles) -> String {
+    let command = profiles.command.iter().map(|word| quoted(word));
+    let command = command.collect::<Vec<_>>().join(" ");
+    let mut section = format!("[{NMAP}]\nrun = direct\ncommand = {command}\n");
+    for scan in &profiles.scans {
+        let report = REPORT.join(" ");
+        writeln!(
+            section,
+            "call = {report} {} [{IPV6}] {{targets}}",
+            scan.options
+        )
+        .expect("writing to a String");
     }
+    section
 }
 
-fn lock(child: &Mutex<Child>) -> MutexGuard<'_, Child> {
-    child.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-/// The thread that reads nmap's output.
-struct Reader {
-    child: Arc<Mutex<Child>>,
-    sender: Sender<Message>,
-    wake: fn(),
-}
-
-impl Reader {
-    fn run(self, stdout: ChildStdout, stderr: ChildStderr) {
-        let complaints = thread::spawn(move || read_all(stderr));
-        let mut finished = false;
-        let read = nmap::read(BufReader::new(stdout), |event| {
-            finished |= matches!(event, Event::Finished { .. });
-            self.send(Message::Event(event));
-        });
-        let complaints = complaints.join().unwrap_or_default();
-        let status = lock(&self.child).wait();
-        self.send(Message::Ended(outcome(finished, read, &complaints, status)));
-    }
-
-    /// The window may be gone, and with it the interest in the scan.
-    fn send(&self, message: Message) {
-        if self.sender.send(message).is_ok() {
-            (self.wake)();
-        }
-    }
-}
-
-fn read_all(mut from: impl Read) -> String {
-    let mut bytes = Vec::new();
-    match from.read_to_end(&mut bytes) {
-        Ok(_) => String::from_utf8_lossy(&bytes).into_owned(),
-        Err(e) => e.to_string(),
-    }
-}
-
-/// Whether nmap ran to its end; if not, the best account of why, its
-/// own before the consequences.
-fn outcome(
-    finished: bool,
-    read: Result<(), String>,
-    complaints: &str,
-    status: io::Result<std::process::ExitStatus>,
-) -> Result<(), String> {
-    if finished && read.is_ok() {
-        return Ok(());
-    }
-    let complaints: Vec<&str> = complaints
-        .lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty() && *line != "QUITTING!")
-        .collect();
-    if !complaints.is_empty() {
-        return Err(complaints.join(" "));
-    }
-    read?;
-    Err(match status {
-        Ok(status) => format!("nmap ended early ({status})"),
-        Err(e) => e.to_string(),
-    })
+/// `word` as [`options_of`] reads it back.
+fn quoted(word: &str) -> String {
+    shlex::try_quote(word).map_or_else(|_| word.into(), Into::into)
 }
 
 /// Letters, digits and what nmap's target notations need. A leading
