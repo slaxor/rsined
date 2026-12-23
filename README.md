@@ -73,9 +73,10 @@ just lint test run
 
 ## In the browser
 
-Scans run on your own computer there too, through `wimp-agent` (see
-wimp's README); neither targets nor results go anywhere else. Its
-configuration gets exactly the scans of your `scans` file:
+Scans run on your own computer there too, through `wimp-agent`, which
+asks before the first one (see wimp's `agent/README.md`); neither targets
+nor results go anywhere else. It knows the bundled scans. For your own,
+or another `command`, give it exactly those of your `scans` file:
 
 ```sh
 nined --agent-config >> ~/.config/wimp/agent

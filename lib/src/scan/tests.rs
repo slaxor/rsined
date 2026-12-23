@@ -146,6 +146,8 @@ host "Vulnerabilities" --script "vuln and not external"
 "#;
     let profiles = Profiles::parse(source).expect("valid");
     let want = r#"[nmap]
+why = to find the devices on your network
+does = it contacts the addresses this page names and lists what answers.
 run = direct
 command = ssh taz nmap
 call = -oX - --stats-every 1s -T4 -sV [-6] {targets}

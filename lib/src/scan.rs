@@ -12,11 +12,14 @@ use crate::nmap::{Event, Parser};
 use crate::page::Node;
 use crate::profiles::{Profiles, options_of};
 
-/// Its name in wimp-agent's configuration.
+/// Its name in wimp-agent's rules.
 const NMAP: &str = "nmap";
 /// nmap reports as XML, and how far it is once a second.
 const REPORT: [&str; 4] = ["-oX", "-", "--stats-every", "1s"];
 const IPV6: &str = "-6";
+/// What the agent tells the user before the first scan.
+const TOLD: &str = "why = to find the devices on your network\n\
+    does = it contacts the addresses this page names and lists what answers.\n";
 /// The widest of the machine's own networks to propose for discovery:
 /// container and overlay networks are often a /16.
 const WIDEST: u8 = 20;
@@ -165,12 +168,13 @@ impl Scan {
     }
 }
 
-/// The section for wimp-agent's configuration that lets the browser
-/// version run the scans in `profiles`, and only those.
+/// The rule for wimp-agent that lets the browser version run the scans
+/// in `profiles`, and only those. The bundled scans need none: the agent
+/// has them.
 pub fn agent_section(profiles: &Profiles) -> String {
     let command = profiles.command.iter().map(|word| quoted(word));
     let command = command.collect::<Vec<_>>().join(" ");
-    let mut section = format!("[{NMAP}]\nrun = direct\ncommand = {command}\n");
+    let mut section = format!("[{NMAP}]\n{TOLD}run = direct\ncommand = {command}\n");
     for scan in &profiles.scans {
         let report = REPORT.join(" ");
         writeln!(
