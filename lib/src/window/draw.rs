@@ -39,7 +39,6 @@ impl Window {
         };
         furniture::draw(canvas, &self.furniture, &self.config.font, &parts);
         self.draw_overlay(canvas);
-        self.popups.draw(canvas, &self.config.font);
     }
 
     /// `r` on the page as a rectangle in the window.
@@ -218,8 +217,8 @@ impl Window {
         canvas.fill(r, GREY1);
         canvas.fill(Rect::new(r.x, r.y, r.w, 1), GREY4);
         let line = self
-            .popups
-            .hover_help(&self.menu_context(&config))
+            .menu_help
+            .clone()
             .or_else(|| self.message.clone())
             .or_else(|| self.progress())
             .unwrap_or_else(|| self.summary());

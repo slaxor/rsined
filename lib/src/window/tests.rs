@@ -14,6 +14,7 @@ use wimp::palette::{BLACK, DARK_BLUE};
 use wimp::popups::MenuHost;
 
 use super::commands::find;
+use super::pointer::WINDOW_MENU;
 use super::{Action, Overlay, Window};
 use crate::config::Config;
 use crate::page::{Host, Network, Node, Page, Point};
@@ -353,8 +354,11 @@ fn menus_and_keys_only_name_known_commands() {
 fn the_menu_is_for_what_it_opens_on() {
     let mut w = window();
     let at = spot(&w, &host(2));
-    press(&mut w, at, Button::Menu);
-    assert!(w.popups.is_open());
+    let pressed = press(&mut w, at, Button::Menu);
+    assert_eq!(
+        pressed,
+        Action::Redraw.and(Action::Menu(WINDOW_MENU.into()))
+    );
     assert_eq!(selected(&w), [host(2)]);
     let scans = w.dynamic("SCANS").expect("a menu");
     assert_eq!(scans.entries[0].label, "Services");

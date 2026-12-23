@@ -46,7 +46,6 @@ impl Window {
     }
 
     fn show_picker(&mut self, picker: FilePicker, purpose: Purpose) -> Action {
-        self.popups.close();
         self.overlay = Some(Overlay::Picker(picker, purpose));
         Action::Redraw
     }
@@ -97,7 +96,6 @@ impl Window {
         if !self.modified {
             return Action::Close;
         }
-        self.popups.close();
         self.overlay = Some(Overlay::Closing(
             Dialog::new(&self.title(), "Save the page before closing?")
                 .button("Discard", Closing::Discard)

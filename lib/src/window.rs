@@ -13,12 +13,13 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use wimp::canvas::{Canvas, Rect};
+use wimp::command::Call;
 use wimp::dialog::Dialog;
 use wimp::filepicker::FilePicker;
 use wimp::furniture::Layout;
 use wimp::input::Input;
-use wimp::keymap::{Key, Stroke};
-use wimp::popups::{MenuContext, MenuEvent, Popups};
+use wimp::keymap::Stroke;
+use wimp::popups::MenuContext;
 use wimp::snapshot::Document;
 use wimp::store;
 
@@ -54,7 +55,8 @@ pub struct Window {
     drag: Option<Drag>,
     overlay: Option<Overlay>,
     furniture: Layout,
-    popups: Popups,
+    /// What the menu entry under the pointer does.
+    menu_help: Option<String>,
     message: Option<String>,
     focused: bool,
 }
@@ -91,7 +93,7 @@ impl Window {
             drag: None,
             overlay: None,
             furniture: Layout { w: 960, h: 640 },
-            popups: Popups::default(),
+            menu_help: None,
             message: None,
             focused: true,
         }
@@ -159,7 +161,7 @@ impl Window {
     }
 
     /// Handles one input event: whatever is open over the window comes
-    /// first, then the menus, then the window itself.
+    /// first, then the window itself. Menus are the frontend's.
     pub fn handle(&mut self, input: Input) -> Action {
         match input {
             Input::Resize { w, h } => {
@@ -231,49 +233,15 @@ impl Window {
     }
 
     fn ask(&mut self, form: Form, question: Question) -> Action {
-        self.popups.close();
         self.overlay = Some(Overlay::Form(form, question));
         Action::Redraw
     }
 
     fn key(&mut self, stroke: Stroke) -> Action {
-        if self.popups.is_open() && stroke == Stroke::plain(Key::Escape) {
-            self.popups.close();
-            return Action::Redraw;
-        }
         let config = Rc::clone(&self.config);
         match config.keys.get(&stroke) {
             Some(calls) => self.run(calls),
             None => Action::None,
-        }
-    }
-
-    /// Runs the popups with a menu context, then acts on what they report.
-    fn with_menus(&mut self, act: impl FnOnce(&mut Popups, &MenuContext) -> MenuEvent) -> Action {
-        let mut popups = std::mem::take(&mut self.popups);
-        let config = Rc::clone(&self.config);
-        let event = act(&mut popups, &self.menu_context(&config));
-        let action = match event {
-            MenuEvent::None => Action::None,
-            MenuEvent::Redraw => Action::Redraw,
-            MenuEvent::Run { calls, keep_open } => {
-                let action = Action::Redraw.and(self.run(&calls));
-                if keep_open {
-                    popups.refresh(&self.menu_context(&config));
-                }
-                action
-            }
-        };
-        self.popups = popups;
-        action
-    }
-
-    fn menu_context<'a>(&'a self, config: &'a Config) -> MenuContext<'a> {
-        MenuContext {
-            menus: &config.menus,
-            host: self,
-            font: &config.font,
-            bounds: self.bounds(),
         }
     }
 
@@ -312,6 +280,24 @@ impl wimp::app::View for Window {
 
     fn woken(&mut self) -> Action {
         self.take_in_scans()
+    }
+
+    fn menus(&self) -> Option<MenuContext<'_>> {
+        Some(MenuContext {
+            menus: &self.config.menus,
+            host: self,
+            font: &self.config.font,
+            bounds: self.bounds(),
+        })
+    }
+
+    fn menu_chosen(&mut self, calls: &[Call]) -> Action {
+        self.run(calls)
+    }
+
+    fn menu_help(&mut self, help: Option<String>) -> Action {
+        self.menu_help = help;
+        Action::Redraw
     }
 
     fn new_window(&mut self) -> Option<Window> {

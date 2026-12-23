@@ -11,7 +11,7 @@ use super::{Action, Window};
 use crate::form::flow;
 use crate::page::{Node, Point};
 
-const WINDOW_MENU: &str = "Window";
+pub(super) const WINDOW_MENU: &str = "Window";
 /// Width of the details pane, at most half the window.
 const PANE: i32 = 352;
 pub(super) const PAD: i32 = 8;
@@ -114,13 +114,9 @@ impl Window {
 
 impl Window {
     pub(super) fn press(&mut self, x: i32, y: i32, button: Button) -> Action {
-        if self.popups.is_open() {
-            return self.with_menus(|popups, ctx| popups.press(x, y, button, ctx));
-        }
         if button == Button::Menu {
             self.select_for_menu(x, y);
-            let opened = self.with_menus(|popups, ctx| popups.open(WINDOW_MENU, x, y, ctx));
-            return Action::Redraw.and(opened);
+            return Action::Redraw.and(Action::Menu(WINDOW_MENU.into()));
         }
         match self.furniture.hit(x, y) {
             Some(Part::Back) => Action::Back,
@@ -217,7 +213,7 @@ impl Window {
 
     /// A double click asks how to scan; on the background, what.
     pub(super) fn double_click(&mut self, x: i32, y: i32) -> Action {
-        if self.popups.is_open() || !self.view_rect().contains(x, y) {
+        if !self.view_rect().contains(x, y) {
             return Action::None;
         }
         self.drag = None;
@@ -232,9 +228,6 @@ impl Window {
     }
 
     pub(super) fn motion(&mut self, x: i32, y: i32) -> Action {
-        if self.popups.is_open() {
-            return self.with_menus(|popups, ctx| popups.motion(x, y, ctx));
-        }
         let at = self.on_page(x, y);
         match self.drag.take() {
             None => Action::None,
@@ -304,9 +297,6 @@ impl Window {
 
     /// The wheel scrolls what the pointer is on, sideways with Shift.
     pub(super) fn wheel(&mut self, lines: i32) -> Action {
-        if self.popups.is_open() {
-            return Action::None;
-        }
         if self.pane_rect().contains(self.pointer.0, self.pointer.1) {
             let last = self.details_lines().len().saturating_sub(self.rows());
             let top = self
