@@ -137,7 +137,7 @@ impl Window {
         let name = self
             .path
             .as_ref()
-            .map_or("<Untitled>".into(), |p| p.display().to_string());
+            .map_or("<Untitled>".into(), |p| wimp::filetype::shown_path(p));
         let mark = if self.modified { " *" } else { "" };
         format!("{name}{mark}")
     }

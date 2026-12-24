@@ -1,4 +1,4 @@
-| rsined default menus, in the syntax of Zap's Menus source files.
+| rsined default menus, in wimp's Menus syntax.
 | Only commands rsined implements appear here; a test keeps it that way.
 | Override with ~/.config/rsined/menus
 

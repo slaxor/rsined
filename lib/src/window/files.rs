@@ -5,12 +5,16 @@ use std::rc::Rc;
 
 use wimp::dialog::{Dialog, DialogEvent};
 use wimp::filepicker::{FilePicker, PickEvent, PickMode};
+use wimp::filetype::Kind;
 use wimp::input::Input;
 use wimp::store;
 
 use super::{Action, Overlay, Window};
 
-const UNTITLED: &str = "network.json";
+/// NetMap, the filetype of pages.
+pub const FILETYPE: u16 = 0xa9e;
+
+const UNTITLED: &str = "network";
 
 /// What the file picker is open for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,7 +34,8 @@ pub(super) enum Closing {
 
 impl Window {
     pub(super) fn ask_open(&mut self) -> Action {
-        self.show_picker(FilePicker::open(self.path.as_deref()), Purpose::Open)
+        let picker = FilePicker::open(self.path.as_deref()).only(&[Kind::Type(FILETYPE)]);
+        self.show_picker(picker, Purpose::Open)
     }
 
     pub(super) fn save_as(&mut self, purpose: Purpose) -> Action {
@@ -39,9 +44,10 @@ impl Window {
             None => {
                 let dir = store::current_dir().or_else(store::home);
                 let dir = dir.as_deref().unwrap_or(Path::new("/"));
-                FilePicker::new(PickMode::Save, dir, UNTITLED)
+                FilePicker::new(PickMode::Save, dir, "")
             }
-        };
+        }
+        .typed(FILETYPE, UNTITLED);
         self.show_picker(picker, purpose)
     }
 

@@ -135,7 +135,7 @@ impl Window {
         }
     }
 
-    /// The menu is for what it opens on, as in the Filer.
+    /// The menu is for what it opens on, as in rsfiler.
     fn select_for_menu(&mut self, x: i32, y: i32) {
         if let Some(node) = self.node_at(x, y)
             && !self.selection.contains(&node)

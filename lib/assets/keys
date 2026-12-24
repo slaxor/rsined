@@ -1,4 +1,4 @@
-| rsined default key bindings, Zap Keys file syntax:
+| rsined default key bindings, wimp's Keys syntax:
 | [s][c]Key  COMMAND[:COMMAND...]   s = Shift, c = Ctrl
 | Override with ~/.config/rsined/keys
 

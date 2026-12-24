@@ -1,8 +1,9 @@
 # rsined
 
 Interactive network map on nmap, after scotty and tkined. An application
-on the [wimp](https://git.int.m11s.de/slaxor/wimp) toolkit, like zap,
-drawplus, stich and filer.
+on the [wimp](https://git.int.m11s.de/slaxor/wimp) toolkit, like rstext,
+rsdraw, rsscore and rsfiler. Pages are NetMap files (filetype &A9E,
+`name,a9e`).
 
 - **Discover** (Ctrl-D): targets, options and Start. Hosts appear on
   the page while nmap runs, below the network they belong to; routers

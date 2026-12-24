@@ -297,6 +297,12 @@ fn pages_are_saved_and_opened() {
     assert_eq!((&back.page, &back.map), (&w.page, &w.map));
     std::fs::write(&path, "{}").expect("written");
     assert!(Window::open(path, config("")).is_err(), "not a page");
+    w.path = Some(dir.join("lan,a9e"));
+    assert_eq!(
+        w.title(),
+        format!("{}", dir.join("lan").display()),
+        "no type in the title"
+    );
     std::fs::remove_dir_all(&dir).expect("cleanup");
 }
 
