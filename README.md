@@ -1,7 +1,7 @@
 # rsined
 
 Interactive network map on nmap, after scotty and tkined. An application
-on the [wimp](https://git.int.m11s.de/slaxor/wimp) toolkit, like rstext,
+on the [wimp](https://github.com/slaxor/wimp) toolkit, like rstext,
 rsdraw, rsscore and rsfiler. Pages are NetMap files (filetype &A9E,
 `name,a9e`).
 

@@ -3,7 +3,7 @@ members = ["lib", "gui"]
 resolver = "2"
 
 [workspace.dependencies]
-wimp = { git = "https://git.int.m11s.de/slaxor/wimp" }
+wimp = { git = "https://github.com/slaxor/wimp" }
 
 [workspace.package]
 version = "2.0.0"

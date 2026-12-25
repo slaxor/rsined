@@ -23,7 +23,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: git.int.m11s.de/slaxor/rsined-web
+          image: github.com/slaxor/rsined-web
           env:
             - name: CONNECT_SRC
               value: https://objs.m11s.de
